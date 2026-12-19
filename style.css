@@ -1,0 +1,233 @@
+:root {
+    --paper: #11305c;
+    --paper-deep: #0c2547;
+    --line: #3b6aa8;
+    --chalk: #eaf2ff;
+    --muted: #9db8de;
+    --pencil: #ffd23f;
+    --pass: #7ee0a1;
+    --fail: #ff8a80;
+    --code-font: Consolas, "Cascadia Mono", "SF Mono", Menlo, monospace;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    color: var(--chalk);
+    background-color: var(--paper);
+    background-image:
+        linear-gradient(var(--line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 32px 32px;
+    background-position: -1px -1px;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    line-height: 1.6;
+}
+
+.top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 24px;
+    padding: 16px 24px;
+    background: var(--paper-deep);
+    border-bottom: 2px solid var(--chalk);
+}
+
+.top h1 {
+    margin: 0;
+    font-family: var(--code-font);
+    font-size: 1.4rem;
+    letter-spacing: 0.02em;
+}
+
+.stats {
+    display: flex;
+    gap: 20px;
+    color: var(--pencil);
+    font-family: var(--code-font);
+}
+
+.layout {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+    gap: 24px;
+    max-width: 1050px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+nav {
+    align-self: start;
+    background: var(--paper-deep);
+    border: 2px solid var(--chalk);
+    padding: 8px;
+}
+
+nav button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 10px 12px;
+    margin: 0 0 4px;
+    background: transparent;
+    color: var(--chalk);
+    border: 0;
+    border-left: 4px solid transparent;
+    font: inherit;
+    cursor: pointer;
+}
+
+nav button:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+nav button.current {
+    border-left-color: var(--pencil);
+    background: rgba(255, 210, 63, 0.12);
+}
+
+nav button.done::after {
+    content: " \2713";
+    color: var(--pass);
+}
+
+main {
+    background: var(--paper-deep);
+    border: 2px solid var(--chalk);
+    padding: 24px;
+    min-width: 0;
+}
+
+main h2 {
+    margin: 0 0 12px;
+    font-size: 1.6rem;
+}
+
+main h3 {
+    margin: 24px 0 8px;
+}
+
+.body {
+    max-width: 70ch;
+}
+
+.body p {
+    margin: 0 0 12px;
+}
+
+code {
+    font-family: var(--code-font);
+    background: rgba(255, 255, 255, 0.12);
+    padding: 1px 5px;
+}
+
+.field-label {
+    display: block;
+    margin: 20px 0 6px;
+    color: var(--muted);
+}
+
+textarea {
+    width: 100%;
+    min-height: 190px;
+    padding: 12px;
+    background: #081a33;
+    color: var(--chalk);
+    border: 2px solid var(--line);
+    font-family: var(--code-font);
+    font-size: 0.95rem;
+    line-height: 1.5;
+    tab-size: 2;
+    resize: vertical;
+}
+
+textarea:focus,
+button:focus-visible {
+    outline: 3px solid var(--pencil);
+    outline-offset: 2px;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+main button {
+    padding: 8px 16px;
+    background: transparent;
+    color: var(--chalk);
+    border: 2px solid var(--chalk);
+    font: inherit;
+    cursor: pointer;
+}
+
+main button:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+main button.primary {
+    background: var(--pencil);
+    color: #1a1a1a;
+    border-color: var(--pencil);
+    font-weight: 600;
+}
+
+main button.primary:hover {
+    background: #ffe07a;
+}
+
+.hint {
+    padding: 10px 12px;
+    border-left: 4px solid var(--pencil);
+    background: rgba(255, 210, 63, 0.1);
+}
+
+pre {
+    margin: 0;
+    padding: 12px;
+    min-height: 70px;
+    background: #081a33;
+    border: 2px solid var(--line);
+    font-family: var(--code-font);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.result {
+    margin: 16px 0 8px;
+    padding: 12px;
+    border: 2px solid;
+    font-weight: 600;
+}
+
+.result.pass {
+    color: var(--pass);
+    border-color: var(--pass);
+}
+
+.result.fail {
+    color: var(--fail);
+    border-color: var(--fail);
+}
+
+.err {
+    color: var(--fail);
+}
+
+@media (max-width: 760px) {
+    .layout {
+        grid-template-columns: 1fr;
+        padding: 12px;
+    }
+
+    main {
+        padding: 16px;
+    }
+}

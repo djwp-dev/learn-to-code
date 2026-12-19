@@ -1,24 +1,50 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
-    <title>My Learning Site</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Daily Code Lab</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
-    <h1 id="title">Hello, world</h1>
-    <button id="btn">Click me</button>
+    <header class="top">
+        <h1>Daily Code Lab</h1>
+        <div class="stats">
+            <span id="streak">0-day streak</span>
+            <span id="progress">0 of 0 done</span>
+        </div>
+    </header>
 
+    <div class="layout">
+        <nav id="nav" aria-label="Lessons"></nav>
 
-    <script>
-        const title = document.getElementById("title");
-        const btn = document.getElementById("btn");
+        <main>
+            <h2 id="lesson-title"></h2>
+            <div id="lesson-body" class="body"></div>
 
+            <label for="editor" class="field-label">Your code (Ctrl+Enter runs it)</label>
+            <textarea id="editor" spellcheck="false" autocomplete="off"></textarea>
 
-        btn.addEventListener("click", function () {
-            title.textContent = "You clicked it!";
-        });
-    </script>
+            <div class="actions">
+                <button id="run">Run</button>
+                <button id="check" class="primary">Check answer</button>
+                <button id="hint-btn">Show hint</button>
+                <button id="reset">Reset code</button>
+            </div>
+
+            <p id="hint" class="hint" hidden></p>
+
+            <h3>Output</h3>
+            <pre id="output">Press Run to see what your code prints.</pre>
+
+            <p id="result" class="result" hidden></p>
+            <button id="next" class="primary" hidden>Next lesson</button>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
 </body>
 
 </html>
