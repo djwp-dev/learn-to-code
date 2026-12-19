@@ -164,110 +164,199 @@ function runCode(code, expose) {
     }
 }
 
+// ---------- COURSES AND QUIZ QUESTIONS ----------
+const COURSES = [
+    { id: "js", name: "JavaScript", lessons: LESSONS },
+    { id: "py", name: "Python", soon: true },
+    { id: "web", name: "HTML & CSS", soon: true },
+];
+
+// One quick question per lesson id. o = options, a = index of the right one, e = explanation.
+const QUIZ = {
+    1: { q: 'What does console.log("Hi") do?', o: ["Prints Hi to the output", "Saves Hi in a file", "Deletes Hi"], a: 0, e: "console.log prints whatever you give it." },
+    2: { q: "After let n = 3; n = n + 2; what is n?", o: ["3", "5", "32"], a: 1, e: "n + 2 is 5, and that gets stored back in n." },
+    3: { q: "If level is 3, what does `Level ${level}` give you?", o: ["Level level", "Level ${level}", "Level 3"], a: 2, e: "${ } is replaced by the variable's value." },
+    4: { q: "What does return do in a function?", o: ["Sends a value back to the caller", "Prints to the screen", "Runs the function again"], a: 0, e: "return hands the result back to whoever called the function." },
+    5: { q: "Which condition is true when score is exactly 50?", o: ["score > 50", "score >= 50", "score < 50"], a: 1, e: ">= includes the number itself." },
+    6: { q: "How many times does the body of for (let i = 1; i <= 3; i++) run?", o: ["2", "3", "4"], a: 1, e: "i is 1, then 2, then 3. Then 4 fails i <= 3." },
+};
+
+state.xp = state.xp || 0;
+
 // ---------- PAGE ----------
 const $ = (id) => document.getElementById(id);
-const editor = $("editor");
 
-function lesson() {
-    return LESSONS[state.current];
+function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
 }
 
-function renderNav() {
-    $("nav").innerHTML = "";
-    LESSONS.forEach((l, i) => {
-        const b = document.createElement("button");
-        b.textContent = l.id + ". " + l.title;
-        if (i === state.current) b.classList.add("current");
-        if (state.done[l.id]) b.classList.add("done");
-        b.addEventListener("click", () => openLesson(i));
-        $("nav").appendChild(b);
-    });
+function show(view) {
+    $("home").hidden = view !== "home";
+    $("player").hidden = view !== "player";
+    window.scrollTo(0, 0);
 }
 
 function renderStats() {
-    const s = getStreak();
-    $("streak").textContent = s + "-day streak";
-    $("progress").textContent = Object.keys(state.done).length + " of " + LESSONS.length + " done";
+    $("streak").textContent = "\u{1F525} " + getStreak();
+    $("xp").textContent = "\u26A1 " + state.xp + " XP";
 }
 
-function showOutput(res) {
-    const out = $("output");
-    out.textContent = res.logs.length ? res.logs.join("\n") : "(nothing printed)";
-    if (res.error) {
-        const e = document.createElement("div");
-        e.className = "err";
-        e.textContent = res.error;
-        out.appendChild(e);
-    }
-}
+function renderHome() {
+    $("courses").innerHTML = "";
+    COURSES.forEach((c) => {
+        const b = el("button", "chip" + (c.soon ? "" : " on"), c.name + (c.soon ? " (soon)" : ""));
+        b.disabled = !!c.soon;
+        $("courses").appendChild(b);
+    });
 
-function openLesson(i) {
-    state.current = i;
-    saveState();
-    const l = lesson();
-    $("lesson-title").textContent = l.id + ". " + l.title;
-    $("lesson-body").innerHTML = l.body;
-    editor.value = l.starter;
-    $("hint").hidden = true;
-    $("hint-btn").textContent = "Show hint";
-    $("output").textContent = "Press Run to see what your code prints.";
-    $("result").hidden = true;
-    $("next").hidden = true;
-    renderNav();
+    $("path").innerHTML = "";
+    const next = LESSONS.findIndex((l) => !state.done[l.id]);
+    LESSONS.forEach((l, i) => {
+        const done = !!state.done[l.id];
+        const b = el("button", "node " + (done ? "done" : i === next ? "now" : "locked"), done ? "\u2713" : String(l.id));
+        b.disabled = !(done || i === next);
+        b.setAttribute("aria-label", "Lesson " + l.id + ": " + l.title);
+        b.addEventListener("click", () => start(i));
+        const stop = el("div", "stop");
+        stop.append(b, el("div", "stop-name", l.title));
+        $("path").appendChild(stop);
+    });
     renderStats();
+    show("home");
 }
 
-$("run").addEventListener("click", () => showOutput(runCode(editor.value, lesson().expose)));
+// ---------- LESSON PLAYER: learn, then quick question, then code ----------
+const STEPS = ["learn", "quiz", "code"];
+let cur, step, earned, onAction;
 
-$("check").addEventListener("click", () => {
-    const l = lesson();
-    const res = runCode(editor.value, l.expose);
-    showOutput(res);
-    const box = $("result");
-    box.hidden = false;
-    const problem = res.error ? "Your code has an error: " + res.error : l.test(res, editor.value);
-    if (problem) {
-        box.className = "result fail";
-        box.textContent = problem;
-        $("next").hidden = true;
-        return;
+function start(i) {
+    cur = LESSONS[i];
+    step = 0;
+    earned = 0;
+    show("player");
+    renderStep();
+}
+
+function setAction(label, fn, disabled) {
+    $("action").textContent = label;
+    $("action").disabled = !!disabled;
+    onAction = fn;
+}
+
+function feedback(kind, msg) {
+    $("footer").className = "footer" + (kind ? " " + kind : "");
+    $("feedback").textContent = msg || "";
+}
+
+function next() {
+    step++;
+    renderStep();
+}
+
+function renderStep() {
+    const kind = STEPS[step];
+    const st = $("stage");
+    st.innerHTML = "";
+    feedback("");
+    $("fill").style.width = (step / STEPS.length) * 100 + "%";
+    const parts = cur.body.split("<p><b>Task:</b>");
+
+    if (kind === "learn") {
+        st.appendChild(el("h2", "", cur.title));
+        const d = el("div", "body");
+        d.innerHTML = parts[0];
+        st.appendChild(d);
+        setAction("Continue", next);
+    } else if (kind === "quiz") {
+        const q = QUIZ[cur.id];
+        let picked = null;
+        let locked = false;
+        st.append(el("h2", "", "Quick check"), el("p", "", q.q));
+        const opts = q.o.map((t, i) => {
+            const b = el("button", "opt", t);
+            b.addEventListener("click", () => {
+                if (locked) return;
+                picked = i;
+                opts.forEach((x, j) => x.classList.toggle("sel", j === i));
+                $("action").disabled = false;
+            });
+            st.appendChild(b);
+            return b;
+        });
+        setAction("Check", () => {
+            locked = true;
+            const ok = picked === q.a;
+            opts[q.a].classList.add("right");
+            if (!ok) opts[picked].classList.add("wrong");
+            if (ok) earned += 10;
+            feedback(ok ? "good" : "bad", (ok ? "Correct! " : "Not quite. ") + q.e);
+            setAction("Continue", next);
+        }, true);
+    } else {
+        const d = el("div", "body");
+        d.innerHTML = "<p><b>Task:</b>" + parts[1];
+        const ed = el("textarea");
+        ed.value = cur.starter;
+        ed.spellcheck = false;
+        const run = el("button", "ghost", "Run");
+        const hintBtn = el("button", "ghost", "Hint");
+        const reset = el("button", "ghost", "Reset");
+        const row = el("div", "row");
+        row.append(run, hintBtn, reset);
+        const hint = el("p", "hint", cur.hint);
+        hint.hidden = true;
+        const out = el("pre", "out", "Press Run to see your output.");
+        st.append(el("h2", "", "Your turn"), d, ed, row, hint, out);
+
+        const doRun = () => {
+            const r = runCode(ed.value, cur.expose);
+            out.textContent = (r.logs.length ? r.logs.join("\n") : "(nothing printed)") + (r.error ? "\n" + r.error : "");
+            return r;
+        };
+        run.addEventListener("click", doRun);
+        hintBtn.addEventListener("click", () => (hint.hidden = !hint.hidden));
+        reset.addEventListener("click", () => (ed.value = cur.starter));
+        ed.addEventListener("keydown", (e) => {
+            if (e.key === "Tab") {
+                e.preventDefault();
+                const s = ed.selectionStart;
+                ed.value = ed.value.slice(0, s) + "  " + ed.value.slice(ed.selectionEnd);
+                ed.selectionStart = ed.selectionEnd = s + 2;
+            }
+            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                doRun();
+            }
+        });
+        setAction("Check", () => {
+            const r = doRun();
+            const problem = r.error ? "Your code has an error: " + r.error : cur.test(r, ed.value);
+            if (problem) return feedback("bad", problem);
+            earned += 20;
+            feedback("good", "Correct!");
+            setAction("Finish", finish);
+        });
     }
-    box.className = "result pass";
-    box.textContent = "Correct. Lesson " + l.id + " complete.";
-    state.done[l.id] = true;
+}
+
+function finish() {
+    if (!state.done[cur.id]) state.xp += earned;
+    state.done[cur.id] = true;
     const today = dayString(new Date());
     if (!state.days.includes(today)) state.days.push(today);
     saveState();
-    renderNav();
+    $("fill").style.width = "100%";
+    $("stage").innerHTML = "";
+    $("stage").append(el("h2", "", "Lesson complete"), el("p", "", "You earned " + earned + " XP. Streak: " + getStreak() + " days."));
+    feedback("good", "Nice work.");
+    setAction("Back to the path", renderHome);
     renderStats();
-    $("next").hidden = state.current >= LESSONS.length - 1;
-    if (state.current >= LESSONS.length - 1) box.textContent += " That was the last lesson for now.";
-});
+}
 
-$("hint-btn").addEventListener("click", () => {
-    const h = $("hint");
-    h.hidden = !h.hidden;
-    h.textContent = lesson().hint;
-    $("hint-btn").textContent = h.hidden ? "Show hint" : "Hide hint";
-});
-
-$("reset").addEventListener("click", () => {
-    editor.value = lesson().starter;
-});
-
-$("next").addEventListener("click", () => openLesson(state.current + 1));
-
-editor.addEventListener("keydown", (e) => {
-    if (e.key === "Tab") {
-        e.preventDefault();
-        const s = editor.selectionStart;
-        editor.value = editor.value.slice(0, s) + "  " + editor.value.slice(editor.selectionEnd);
-        editor.selectionStart = editor.selectionEnd = s + 2;
-    }
-    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-        e.preventDefault();
-        $("run").click();
-    }
-});
-
-openLesson(Math.min(state.current || 0, LESSONS.length - 1));
+$("action").addEventListener("click", () => onAction());
+$("quit").addEventListener("click", renderHome);
+$("home-btn").addEventListener("click", renderHome);
+renderHome();

@@ -10,39 +10,30 @@
 
 <body>
     <header class="top">
-        <h1>Daily Code Lab</h1>
-        <div class="stats">
-            <span id="streak">0-day streak</span>
-            <span id="progress">0 of 0 done</span>
-        </div>
+        <button id="home-btn" class="logo">Daily Code Lab</button>
+        <div class="stats"><span id="streak"></span><span id="xp"></span></div>
     </header>
 
-    <div class="layout">
-        <nav id="nav" aria-label="Lessons"></nav>
+    <main id="home" class="view">
+        <h1>Choose a course</h1>
+        <div id="courses" class="chips"></div>
+        <h2>JavaScript path</h2>
+        <div id="path" class="path"></div>
+    </main>
 
-        <main>
-            <h2 id="lesson-title"></h2>
-            <div id="lesson-body" class="body"></div>
-
-            <label for="editor" class="field-label">Your code (Ctrl+Enter runs it)</label>
-            <textarea id="editor" spellcheck="false" autocomplete="off"></textarea>
-
-            <div class="actions">
-                <button id="run">Run</button>
-                <button id="check" class="primary">Check answer</button>
-                <button id="hint-btn">Show hint</button>
-                <button id="reset">Reset code</button>
+    <section id="player" class="view" hidden>
+        <div class="p-top">
+            <button id="quit" class="x" aria-label="Leave lesson">&times;</button>
+            <div class="bar">
+                <div id="fill"></div>
             </div>
-
-            <p id="hint" class="hint" hidden></p>
-
-            <h3>Output</h3>
-            <pre id="output">Press Run to see what your code prints.</pre>
-
-            <p id="result" class="result" hidden></p>
-            <button id="next" class="primary" hidden>Next lesson</button>
-        </main>
-    </div>
+        </div>
+        <div id="stage"></div>
+        <div id="footer" class="footer">
+            <p id="feedback"></p>
+            <button id="action" class="big">Continue</button>
+        </div>
+    </section>
 
     <script src="app.js"></script>
 </body>
